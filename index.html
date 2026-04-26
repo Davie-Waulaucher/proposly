@@ -1,0 +1,985 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Proposly — AI Proposal Writer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --ink: #1a1a18;
+  --ink-2: #4a4a46;
+  --ink-3: #8a8a84;
+  --surface: #faf9f6;
+  --surface-2: #f0ede6;
+  --surface-3: #e8e3d8;
+  --gold: #c4a84f;
+  --gold-light: #f0e8cc;
+  --green: #2d6a4f;
+  --green-light: #d8eee4;
+  --border: rgba(26,26,24,0.1);
+  --border-strong: rgba(26,26,24,0.2);
+  --radius: 12px;
+  --red: #c0392b;
+  --red-light: #fdf0ee;
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--surface);
+  color: var(--ink);
+  min-height: 100vh;
+}
+
+/* ── Layout ── */
+.app {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 2rem 1.5rem 5rem;
+}
+
+/* ── Header ── */
+.header {
+  text-align: center;
+  margin-bottom: 2.5rem;
+  padding-top: 1.5rem;
+}
+
+.logo-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 0.75rem;
+}
+
+.logo-icon {
+  width: 40px;
+  height: 40px;
+  background: var(--ink);
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.logo-text {
+  font-family: 'DM Serif Display', serif;
+  font-size: 26px;
+  color: var(--ink);
+  letter-spacing: -0.5px;
+}
+
+.logo-text span { color: var(--gold); }
+
+.tagline {
+  font-size: 13px;
+  color: var(--ink-3);
+  font-weight: 300;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* ── Step indicator ── */
+.steps {
+  display: flex;
+  border: 0.5px solid var(--border-strong);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--surface-2);
+  margin-bottom: 2rem;
+}
+
+.step {
+  flex: 1;
+  padding: 11px 16px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-3);
+  text-align: center;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.step.active { background: var(--ink); color: #faf9f6; }
+.step.done { color: var(--green); }
+
+.step-num {
+  display: inline-flex;
+  width: 18px;
+  height: 18px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--surface-3);
+  font-size: 10px;
+  font-weight: 500;
+}
+
+.step.active .step-num { background: rgba(255,255,255,0.15); color: #fff; }
+.step.done .step-num { background: var(--green-light); color: var(--green); }
+
+/* ── Panels ── */
+.panel { display: none; }
+.panel.active { display: block; animation: fadeUp 0.3s ease; }
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ── Cards ── */
+.card {
+  background: #fff;
+  border: 0.5px solid var(--border-strong);
+  border-radius: var(--radius);
+  padding: 1.5rem;
+  margin-bottom: 1rem;
+}
+
+.card-title {
+  font-family: 'DM Serif Display', serif;
+  font-size: 17px;
+  color: var(--ink);
+  margin-bottom: 1.25rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 0.5px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.card-icon {
+  width: 26px;
+  height: 26px;
+  background: var(--gold-light);
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  flex-shrink: 0;
+}
+
+/* ── Form ── */
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.form-row.single { grid-template-columns: 1fr; }
+.form-row.triple { grid-template-columns: 1fr 1fr 1fr; }
+
+.field { display: flex; flex-direction: column; gap: 5px; }
+
+label {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--ink-2);
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+}
+
+input, select, textarea {
+  font-family: 'DM Sans', sans-serif;
+  font-size: 14px;
+  color: var(--ink);
+  background: var(--surface);
+  border: 0.5px solid var(--border-strong);
+  border-radius: 8px;
+  padding: 9px 12px;
+  outline: none;
+  transition: border-color 0.15s, background 0.15s;
+  width: 100%;
+}
+
+input:focus, select:focus, textarea:focus {
+  border-color: var(--gold);
+  background: #fff;
+}
+
+textarea { resize: vertical; min-height: 80px; line-height: 1.55; }
+
+/* ── Tone buttons ── */
+.tone-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.tone-btn {
+  padding: 10px 6px;
+  border: 0.5px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--surface);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 12px;
+  color: var(--ink-2);
+  cursor: pointer;
+  text-align: center;
+  transition: all 0.15s;
+  line-height: 1.3;
+}
+
+.tone-btn:hover { border-color: var(--gold); color: var(--ink); }
+
+.tone-btn.selected {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #faf9f6;
+}
+
+.tone-emoji { display: block; font-size: 18px; margin-bottom: 4px; }
+
+/* ── Buttons ── */
+.btn-primary {
+  width: 100%;
+  padding: 14px;
+  background: var(--ink);
+  color: #faf9f6;
+  border: none;
+  border-radius: var(--radius);
+  font-family: 'DM Serif Display', serif;
+  font-size: 18px;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 1rem;
+  letter-spacing: 0.01em;
+}
+
+.btn-primary:hover:not(:disabled) { background: #2d2d28; transform: translateY(-1px); }
+.btn-primary:active:not(:disabled) { transform: translateY(0); }
+.btn-primary:disabled { background: var(--ink-3); cursor: not-allowed; }
+
+.btn-back {
+  background: none;
+  border: 0.5px solid var(--border-strong);
+  border-radius: 8px;
+  padding: 9px 18px;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13px;
+  color: var(--ink-2);
+  cursor: pointer;
+  transition: all 0.15s;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.btn-back:hover { color: var(--ink); border-color: var(--ink); }
+
+.btn-row { display: flex; gap: 10px; margin-top: 1rem; }
+
+/* ── Error ── */
+.error-box {
+  background: var(--red-light);
+  border: 0.5px solid rgba(192,57,43,0.25);
+  border-radius: var(--radius);
+  padding: 1rem 1.25rem;
+  font-size: 13px;
+  color: var(--red);
+  margin-top: 1rem;
+  display: none;
+  line-height: 1.5;
+}
+
+.error-box.show { display: block; }
+
+/* ── Loading ── */
+.loading-state {
+  text-align: center;
+  padding: 4rem 1.5rem;
+}
+
+.spinner {
+  width: 42px;
+  height: 42px;
+  border: 2px solid var(--surface-3);
+  border-top-color: var(--gold);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  margin: 0 auto 1.5rem;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.loading-title {
+  font-family: 'DM Serif Display', serif;
+  font-size: 22px;
+  margin-bottom: 0.4rem;
+}
+
+.loading-sub { font-size: 13px; color: var(--ink-3); margin-bottom: 2rem; }
+
+.loading-steps {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 10px;
+  text-align: left;
+}
+
+.loading-step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--ink-3);
+  transition: color 0.4s;
+}
+
+.loading-step.lit { color: var(--ink); }
+
+.step-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--surface-3);
+  flex-shrink: 0;
+  transition: background 0.4s;
+}
+
+.loading-step.lit .step-dot { background: var(--gold); }
+
+/* ── Output ── */
+.proposal-output {
+  background: #fff;
+  border: 0.5px solid var(--border-strong);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.output-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  border-bottom: 0.5px solid var(--border);
+  background: var(--surface-2);
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.output-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-2);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.toolbar-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+.action-btn {
+  padding: 6px 12px;
+  border: 0.5px solid var(--border-strong);
+  border-radius: 6px;
+  background: #fff;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-2);
+  cursor: pointer;
+  transition: all 0.15s;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.action-btn:hover { background: var(--ink); color: #fff; border-color: var(--ink); }
+.action-btn.green { background: var(--green); color: #fff; border-color: var(--green); }
+.action-btn.green:hover { background: #1f4d38; }
+
+.proposal-body {
+  padding: 2rem 2.5rem;
+  font-size: 14.5px;
+  line-height: 1.85;
+  color: var(--ink);
+  white-space: pre-wrap;
+  min-height: 320px;
+  outline: none;
+  font-family: 'DM Sans', sans-serif;
+}
+
+.proposal-body:focus { background: #fffef8; }
+
+.quality-bar {
+  padding: 12px 16px;
+  border-top: 0.5px solid var(--border);
+  background: var(--green-light);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.quality-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--green);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.quality-dots { display: flex; gap: 4px; }
+
+.q-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--green);
+  opacity: 0.2;
+}
+
+.q-dot.on { opacity: 1; }
+
+/* ── Upsell ── */
+.upsell-strip {
+  margin-top: 1rem;
+  padding: 14px 18px;
+  background: var(--gold-light);
+  border: 0.5px solid rgba(196,168,79,0.35);
+  border-radius: var(--radius);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.upsell-text { font-size: 13px; color: var(--ink-2); line-height: 1.4; }
+.upsell-text strong { color: var(--ink); display: block; margin-bottom: 2px; }
+
+.upsell-cta {
+  padding: 8px 18px;
+  background: var(--gold);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s;
+  flex-shrink: 0;
+}
+
+.upsell-cta:hover { background: #a8903e; }
+
+/* ── Word count hint ── */
+.hint {
+  font-size: 11px;
+  color: var(--ink-3);
+  margin-top: 4px;
+}
+
+/* ── Responsive ── */
+@media (max-width: 560px) {
+  .form-row { grid-template-columns: 1fr; }
+  .form-row.triple { grid-template-columns: 1fr 1fr; }
+  .tone-grid { grid-template-columns: repeat(2, 1fr); }
+  .proposal-body { padding: 1.25rem; }
+  .step span.label { display: none; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="logo-mark">
+      <div class="logo-icon">
+        <svg width="22" height="22" viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="3" y="3" width="16" height="2.5" rx="1.25" fill="#faf9f6"/>
+          <rect x="3" y="7.5" width="11" height="2" rx="1" fill="rgba(250,249,246,0.55)"/>
+          <rect x="3" y="11" width="14" height="2" rx="1" fill="rgba(250,249,246,0.55)"/>
+          <rect x="3" y="14.5" width="9" height="2" rx="1" fill="rgba(250,249,246,0.55)"/>
+          <circle cx="16.5" cy="16.5" r="4" fill="#c4a84f"/>
+          <path d="M14.5 16.5l1.5 1.5 2.5-2.5" stroke="#fff" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="logo-text">Propos<span>ly</span></div>
+    </div>
+    <div class="tagline">AI-powered proposals that close deals</div>
+  </div>
+
+  <!-- Steps -->
+  <div class="steps">
+    <div class="step active" id="step-tab-1"><span class="step-num">1</span> <span class="label">Your details</span></div>
+    <div class="step" id="step-tab-2"><span class="step-num">2</span> <span class="label">The project</span></div>
+    <div class="step" id="step-tab-3"><span class="step-num">3</span> <span class="label">Your proposal</span></div>
+  </div>
+
+  <!-- ── Panel 1: About you ── -->
+  <div class="panel active" id="panel-1">
+    <div class="card">
+      <div class="card-title"><div class="card-icon">🏢</div> About you</div>
+      <div class="form-row">
+        <div class="field">
+          <label>Your full name *</label>
+          <input type="text" id="your-name" placeholder="Alex Johnson" autocomplete="name" />
+        </div>
+        <div class="field">
+          <label>Business / brand name</label>
+          <input type="text" id="your-biz" placeholder="Johnson Creative Co." />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="field">
+          <label>What do you do? *</label>
+          <select id="your-role">
+            <option value="">Select your role…</option>
+            <option>Freelance Designer</option>
+            <option>Web Developer</option>
+            <option>Marketing Consultant</option>
+            <option>Copywriter / Content Writer</option>
+            <option>Social Media Manager</option>
+            <option>Photographer / Videographer</option>
+            <option>Brand Strategist</option>
+            <option>SEO / PPC Specialist</option>
+            <option>Business Consultant</option>
+            <option>Virtual Assistant</option>
+            <option>Software Developer</option>
+            <option>UX / Product Designer</option>
+            <option>Video Editor</option>
+            <option>Other</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Years of experience</label>
+          <select id="your-exp">
+            <option value="">Select…</option>
+            <option>Less than 1 year</option>
+            <option>1–3 years</option>
+            <option>3–5 years</option>
+            <option>5–10 years</option>
+            <option>10+ years</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row single">
+        <div class="field">
+          <label>One-line value proposition (optional)</label>
+          <input type="text" id="your-value" placeholder="I help e-commerce brands grow revenue through conversion-focused design" />
+          <span class="hint">This helps Claude write a stronger opening line.</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><div class="card-icon">🎭</div> Tone of voice</div>
+      <div class="tone-grid">
+        <button class="tone-btn selected" data-tone="Professional & polished">
+          <span class="tone-emoji">🤝</span>Professional
+        </button>
+        <button class="tone-btn" data-tone="Warm & conversational">
+          <span class="tone-emoji">😊</span>Friendly
+        </button>
+        <button class="tone-btn" data-tone="Bold & direct — no fluff, just results">
+          <span class="tone-emoji">🔥</span>Bold
+        </button>
+        <button class="tone-btn" data-tone="Minimalist & precise — short sentences, no filler">
+          <span class="tone-emoji">✦</span>Minimal
+        </button>
+      </div>
+    </div>
+
+    <button class="btn-primary" onclick="goTo(2)">Continue → Project details</button>
+  </div>
+
+  <!-- ── Panel 2: The project ── -->
+  <div class="panel" id="panel-2">
+    <div class="card">
+      <div class="card-title"><div class="card-icon">👤</div> About the client</div>
+      <div class="form-row">
+        <div class="field">
+          <label>Client name / company *</label>
+          <input type="text" id="client-name" placeholder="Riverside Bakery" />
+        </div>
+        <div class="field">
+          <label>Their industry</label>
+          <input type="text" id="client-industry" placeholder="Food & beverage, SaaS, real estate…" />
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><div class="card-icon">📋</div> The project</div>
+      <div class="form-row single">
+        <div class="field">
+          <label>Project type *</label>
+          <input type="text" id="project-type" placeholder="Brand identity redesign, website build, 3-month social media management…" />
+        </div>
+      </div>
+      <div class="form-row single">
+        <div class="field">
+          <label>Client's problem or goal *</label>
+          <textarea id="client-need" placeholder="They're launching a new product line and need a refreshed brand. Their current logo feels dated and doesn't reflect their premium positioning…"></textarea>
+        </div>
+      </div>
+      <div class="form-row single">
+        <div class="field">
+          <label>Key deliverables you'll provide *</label>
+          <textarea id="deliverables" placeholder="New logo suite (3 variations), brand guidelines PDF, 3 landing page designs, social media template kit…"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><div class="card-icon">💰</div> Pricing & timeline</div>
+      <div class="form-row triple">
+        <div class="field">
+          <label>Project fee</label>
+          <input type="text" id="price" placeholder="$2,500" />
+        </div>
+        <div class="field">
+          <label>Timeline</label>
+          <input type="text" id="timeline" placeholder="3 weeks" />
+        </div>
+        <div class="field">
+          <label>Payment terms</label>
+          <select id="payment">
+            <option>50% upfront, 50% on delivery</option>
+            <option>100% upfront</option>
+            <option>3 equal milestones</option>
+            <option>Monthly retainer</option>
+            <option>Net 30 on completion</option>
+            <option>Custom (see proposal)</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row single">
+        <div class="field">
+          <label>Revision rounds included</label>
+          <select id="revisions">
+            <option value="">Not specified</option>
+            <option>1 round of revisions</option>
+            <option>2 rounds of revisions</option>
+            <option>3 rounds of revisions</option>
+            <option>Unlimited revisions</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row single">
+        <div class="field">
+          <label>Anything else to include? (optional)</label>
+          <textarea id="extra" placeholder="We've worked together before… They have a tight budget… Emphasise my track record with similar clients… Include a 'what's not included' section…" style="min-height:64px;"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn-back" onclick="goTo(1)">← Back</button>
+      <button class="btn-primary" style="flex:1; margin-top:0;" id="generate-btn" onclick="generateProposal()">✦ Generate my proposal</button>
+    </div>
+
+    <div class="error-box" id="error-box"></div>
+  </div>
+
+  <!-- ── Panel 3: Result ── -->
+  <div class="panel" id="panel-3">
+
+    <!-- Loading -->
+    <div id="loading-state" class="loading-state" style="display:none;">
+      <div class="spinner"></div>
+      <div class="loading-title">Writing your proposal…</div>
+      <div class="loading-sub">Claude is crafting something clients actually read</div>
+      <div class="loading-steps">
+        <div class="loading-step" id="ls1"><div class="step-dot"></div>Reading the client brief</div>
+        <div class="loading-step" id="ls2"><div class="step-dot"></div>Building the narrative</div>
+        <div class="loading-step" id="ls3"><div class="step-dot"></div>Writing deliverables & pricing</div>
+        <div class="loading-step" id="ls4"><div class="step-dot"></div>Polishing the close</div>
+      </div>
+    </div>
+
+    <!-- Result -->
+    <div id="result-state" style="display:none;">
+      <div class="proposal-output">
+        <div class="output-toolbar">
+          <div class="output-label">Your proposal — click to edit</div>
+          <div class="toolbar-actions">
+            <button class="action-btn" onclick="copyText()">⎘ Copy</button>
+            <button class="action-btn" onclick="regenerate()">↻ Regenerate</button>
+            <button class="action-btn green" onclick="downloadTxt()">↓ Download .txt</button>
+          </div>
+        </div>
+        <div class="proposal-body" id="proposal-body" contenteditable="true" spellcheck="true"></div>
+        <div class="quality-bar">
+          <div class="quality-label">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+              <circle cx="7" cy="7" r="6" stroke="#2d6a4f" stroke-width="1.2"/>
+              <path d="M4.5 7l2 2 3-3" stroke="#2d6a4f" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            Proposal quality
+          </div>
+          <div class="quality-dots" id="quality-dots"></div>
+        </div>
+      </div>
+
+      <div class="upsell-strip">
+        <div class="upsell-text">
+          <strong>Want PDF export, e-sign & client tracking?</strong>
+          Upgrade to Proposly Pro — close deals without leaving the app
+        </div>
+        <button class="upsell-cta" onclick="alert('Add your Gumroad or Stripe link here!')">Get Pro → $9/mo</button>
+      </div>
+
+      <div class="btn-row" style="margin-top:1rem;">
+        <button class="btn-back" onclick="newProposal()">← New proposal</button>
+        <button class="btn-back" onclick="goTo(2)">← Edit details</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  /* ── State ── */
+  let selectedTone = 'Professional & polished';
+  let lastData = null;
+
+  /* ── Tone selection ── */
+  document.querySelectorAll('.tone-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tone-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      selectedTone = btn.dataset.tone;
+    });
+  });
+
+  /* ── Navigation ── */
+  function goTo(n) {
+    document.querySelectorAll('.panel').forEach((p, i) =>
+      p.classList.toggle('active', i === n - 1));
+    document.querySelectorAll('.step').forEach((s, i) => {
+      s.classList.remove('active', 'done');
+      if (i < n - 1) s.classList.add('done');
+      if (i === n - 1) s.classList.add('active');
+    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  /* ── Error display ── */
+  function showError(msg) {
+    const box = document.getElementById('error-box');
+    box.innerHTML = msg;
+    box.classList.add('show');
+  }
+
+  function clearError() {
+    document.getElementById('error-box').classList.remove('show');
+  }
+
+  /* ── Collect form values ── */
+  function getVal(id) {
+    return document.getElementById(id).value.trim();
+  }
+
+  /* ── Generate ── */
+  async function generateProposal() {
+    clearError();
+
+    const data = {
+      yourName:       getVal('your-name'),
+      yourBiz:        getVal('your-biz'),
+      yourRole:       getVal('your-role'),
+      yourExp:        getVal('your-exp'),
+      yourValue:      getVal('your-value'),
+      clientName:     getVal('client-name'),
+      clientIndustry: getVal('client-industry'),
+      projectType:    getVal('project-type'),
+      clientNeed:     getVal('client-need'),
+      deliverables:   getVal('deliverables'),
+      price:          getVal('price'),
+      timeline:       getVal('timeline'),
+      payment:        getVal('payment'),
+      revisions:      getVal('revisions'),
+      extra:          getVal('extra'),
+      tone:           selectedTone
+    };
+
+    /* Validate required fields */
+    const missing = [];
+    if (!data.yourName)     missing.push('your name');
+    if (!data.yourRole)     missing.push('your role');
+    if (!data.clientName)   missing.push('client name');
+    if (!data.projectType)  missing.push('project type');
+    if (!data.clientNeed)   missing.push("client's problem or goal");
+    if (!data.deliverables) missing.push('deliverables');
+
+    if (missing.length) {
+      showError('Please fill in: <strong>' + missing.join(', ') + '</strong>');
+      return;
+    }
+
+    lastData = data;
+
+    /* Switch to panel 3 / loading */
+    goTo(3);
+    document.getElementById('loading-state').style.display = 'block';
+    document.getElementById('result-state').style.display = 'none';
+
+    /* Animate loading steps */
+    const lsIds = ['ls1','ls2','ls3','ls4'];
+    let lsIdx = 0;
+    const lsTimer = setInterval(() => {
+      if (lsIdx < lsIds.length) {
+        document.getElementById(lsIds[lsIdx]).classList.add('lit');
+        lsIdx++;
+      }
+    }, 800);
+
+    /* Build prompt */
+    const prompt = `You are an expert freelance proposal writer. Write a compelling, conversion-focused project proposal based on the details below.
+
+FREELANCER:
+- Name: ${data.yourName}
+- Business: ${data.yourBiz || 'Independent'}
+- Role: ${data.yourRole}
+- Experience: ${data.yourExp || 'Not specified'}
+- Value proposition: ${data.yourValue || 'Not specified'}
+- Tone: ${data.tone}
+
+CLIENT:
+- Name/Company: ${data.clientName}
+- Industry: ${data.clientIndustry || 'Not specified'}
+
+PROJECT:
+- Type: ${data.projectType}
+- Client's problem/goal: ${data.clientNeed}
+- Deliverables: ${data.deliverables}
+- Fee: ${data.price || 'To be discussed'}
+- Timeline: ${data.timeline || 'To be discussed'}
+- Payment terms: ${data.payment}
+- Revisions: ${data.revisions || 'Not specified'}
+- Extra notes: ${data.extra || 'None'}
+
+Write a complete, ready-to-send proposal with these sections (use plain text, no markdown symbols):
+
+1. Subject line (for email)
+2. Opening — warm, specific, shows you've listened to their situation
+3. The Challenge — reframe their problem compellingly; show you get it
+4. The Approach — your methodology, why it works
+5. What You'll Receive — clear deliverables, formatted as a clean list
+6. Investment — pricing, timeline, payment terms, stated with confidence
+7. Why Me — one tight paragraph on credibility (draw on experience & role)
+8. Next Steps — simple numbered list, 3 steps max
+9. Sign-off
+
+Rules:
+- Tone must be: ${data.tone}
+- Do NOT use placeholder text like [YOUR NAME] — use actual values
+- Do NOT use markdown symbols like ** or ## — plain text only
+- Use ${data.clientName}'s name naturally 1-2 times
+- Keep it under 550 words — punchy, not padded
+- Sign off from ${data.yourName}${data.yourBiz ? ', ' + data.yourBiz : ''}`;
+
+    try {
+      /* Call our own serverless proxy at /api/generate */
+      const response = await fetch('/api/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-20250514',
+          max_tokens: 1000,
+          messages: [{ role: 'user', content: prompt }]
+        })
+      });
+
+      clearInterval(lsTimer);
+      lsIds.forEach(id => document.getElementById(id).classList.add('lit'));
+
+      if (!response.ok) {
+        const err = await response.json().catch(() => ({}));
+        throw new Error(err.error?.message || 'Server error ' + response.status);
+      }
+
+      const result = await response.json();
+      const text = (result.content || []).map(c => c.text || '').join('').trim();
+
+      if (!text) throw new Error('Empty response — please try again.');
+
+      /* Show result */
+      document.getElementById('loading-state').style.display = 'none';
+      document.getElementById('result-state').style.display = 'block';
+      document.getElementById('proposal-body').textContent = text;
+
+      /* Quality score — rough heuristic */
+      const wordCount = text.split(/\s+/).length;
+      const hasPrice = data.price ? 1 : 0;
+      const hasTimeline = data.timeline ? 1 : 0;
+      const hasValue = data.yourValue ? 1 : 0;
+      const score = Math.min(5, 2 + hasPrice + hasTimeline + hasValue + (wordCount > 200 ? 1 : 0));
+
+      const dotsEl = document.getElementById('quality-dots');
+      dotsEl.innerHTML = '';
+      for (let i = 0; i < 5; i++) {
+        const d = document.createElement('div');
+        d.className = 'q-dot' + (i < score ? ' on' : '');
+        dotsEl.appendChild(d);
+      }
+
+    } catch (err) {
+      clearInterval(lsTimer);
+      goTo(2);
+      showError('<strong>Could not generate proposal:</strong> ' + err.message);
+    }
+  }
+
+  /* ── Copy to clipboard ── */
+  function copyText() {
+    const text = document.getElementById('proposal-body').innerText;
+    navigator.clipboard.writeText(text).then(() => {
+      const btn = event.currentTarget;
+      const orig = btn.innerHTML;
+      btn.innerHTML = '✓ Copied!';
+      setTimeout(() => btn.innerHTML = orig, 2000);
+    });
+  }
+
+  /* ── Download as .txt ── */
+  function downloadTxt() {
+    const text = document.getElementById('proposal-body').innerText;
+    const name = lastData?.clientName || 'client';
+    const blob = new Blob([text], { type: 'text/plain' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `Proposal - ${name}.txt`;
+    a.click();
+  }
+
+  /* ── Regenerate ── */
+  function regenerate() {
+    if (!lastData) { goTo(2); return; }
+    generateProposal();
+  }
+
+  /* ── New proposal ── */
+  function newProposal() {
+    document.querySelectorAll('input, textarea').forEach(el => el.value = '');
+    document.querySelectorAll('select').forEach(el => el.selectedIndex = 0);
+    document.querySelectorAll('.tone-btn').forEach(b => b.classList.remove('selected'));
+    document.querySelector('[data-tone="Professional & polished"]').classList.add('selected');
+    selectedTone = 'Professional & polished';
+    lastData = null;
+    goTo(1);
+  }
+</script>
+</body>
+</html>
